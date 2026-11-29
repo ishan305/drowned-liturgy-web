@@ -1,0 +1,47 @@
+name: Deploy WebGL2 Build to GitHub Pages
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published, edited]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Download Latest WebGL2 Build Bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p site
+          gh release download web-latest \
+            --repo "${{ github.repository }}" \
+            --pattern "drowned-liturgy-web.tar.gz" \
+            --dir /tmp
+          tar -xzf /tmp/drowned-liturgy-web.tar.gz -C site
+          touch site/.nojekyll
+          ls -lh site
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

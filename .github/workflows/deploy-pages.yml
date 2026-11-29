@@ -1,9 +1,9 @@
 name: Deploy WebGL2 Build to GitHub Pages
 
 on:
+  push:
+    branches: ["main"]
   workflow_dispatch:
-  release:
-    types: [published, edited]
 
 permissions:
   contents: read
@@ -21,19 +21,16 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Download Latest WebGL2 Build Bundle
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Reassemble WebGL2 Build Bundle
         run: |
           mkdir -p site
-          gh release download web-latest \
-            --repo "${{ github.repository }}" \
-            --pattern "drowned-liturgy-web.tar.gz" \
-            --dir /tmp
-          tar -xzf /tmp/drowned-liturgy-web.tar.gz -C site
+          cat build/web.tar.gz.part_* | tar -xzf - -C site
           touch site/.nojekyll
           ls -lh site
 
